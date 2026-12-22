@@ -1,101 +1,158 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Yeens DL: save YouTube videos as MP3, MP4 or WAV</title>
-<meta name="description" content="Paste a YouTube link, pick a format and bit rate, and save the file.">
+<meta name="robots" content="noindex, nofollow">
+<title>Yeens DL</title>
 <meta name="theme-color" content="#141229">
 <meta name="color-scheme" content="dark">
-<meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/mr-dafoe.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<script>
+/* ===== Settings =====
+   server:  the sign-in server
+   session: the page that remembers the sign-in for every site
+   page:    which page this site asks the server for */
+window.GATE = {
+  server: "https://page-gate.page-gate.workers.dev",
+  session: "https://glowup.alyxyeen.com/session.html",
+  page: "ytdl"
+};
+/* ===================== */
+</script>
+<style>
+@font-face{font-family:Onest;src:url(fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#1a1830;--card:#272444;--ink:#fff;--soft:#bdb9d9;--line:#75709f;--accent:#f5a9b8;--on:#1a1830}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
+.card{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px}
+h1{font-size:24px;line-height:1.2;margin:0 0 18px}
+label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+input{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{width:100%;margin-top:20px;font:inherit;font-weight:600;padding:12px;border:0;border-radius:12px;cursor:pointer;background:var(--accent);color:var(--on)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#msg{min-height:1.5em;margin:14px 0 0;font-size:14px}
+#wait{color:var(--soft)}
+</style>
 </head>
 <body>
-<header class="scene">
-  <div class="sun"></div>
-  <div class="floor"><div class="grid"></div></div>
-  <div class="wrap">
-    <h1>
-      <span class="sr">Yeens DL</span>
-      <span class="logo" aria-hidden="true"><span class="script">Yeens</span><span class="chrome" data-text="DL">DL</span></span>
-    </h1>
-  </div>
-</header>
-<form id="form" novalidate>
-  <main class="wrap">
-    <p class="lead">Turn a YouTube link into a file</p>
+<p id="wait" role="status">Loading…</p>
+<main class="card" id="card" hidden>
+  <h1>Yeens DL</h1>
+  <form id="f">
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button id="go" type="submit">Sign in</button>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </form>
+</main>
+<noscript>Turn on JavaScript to sign in.</noscript>
+<script>
+(function () {
+  const S = window.GATE, home = new URL(S.session).origin;
+  const $ = (id) => document.getElementById(id);
+  const f = $("f"), go = $("go");
+  let timer = 0, count = 0;
 
-    <div class="columns">
-      <section class="source" aria-label="Video">
-        <label for="url">YouTube link</label>
-        <div class="field">
-          <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
-                 placeholder="https://www.youtube.com/watch?v=" aria-describedby="message">
-          <button type="button" id="paste" hidden>Paste</button>
-          <button type="button" id="clear" hidden>Clear</button>
-        </div>
-        <p id="message" role="status" hidden></p>
-        <div id="lock" hidden>
-          <label for="password">Password</label>
-          <div class="field">
-            <input id="password" type="password" autocomplete="current-password" aria-describedby="message">
-            <button type="button" id="unlock">Unlock</button>
-          </div>
-        </div>
-        <div id="video" hidden>
-          <img id="thumb" alt="" width="320" height="180" referrerpolicy="no-referrer">
-          <div>
-            <h2 id="title"></h2>
-            <p id="byline"></p>
-          </div>
-        </div>
-      </section>
+  /* The sign-in is kept by one page that every site shares. */
+  const frame = document.createElement("iframe");
+  const ready = new Promise((done) => {
+    frame.addEventListener("load", () => done(true));
+    setTimeout(done, 3000, false);
+  });
+  frame.hidden = true;
+  frame.src = S.session;
+  document.body.append(frame);
 
-      <fieldset class="options" id="options">
-        <legend class="sr">File options</legend>
-        <fieldset>
-          <legend>Format</legend>
-          <div class="formats">
-            <label><input type="radio" name="format" value="mp3" checked><span><b>MP3</b><small>Audio, small</small></span></label>
-            <label><input type="radio" name="format" value="mp4"><span><b>MP4</b><small>Video</small></span></label>
-            <label><input type="radio" name="format" value="wav"><span><b>WAV</b><small>Audio, large</small></span></label>
-          </div>
-        </fieldset>
-        <div id="resolution" hidden>
-          <label for="height">Resolution</label>
-          <select id="height"></select>
-        </div>
-        <fieldset>
-          <legend>Bit rate</legend>
-          <div class="rates" id="rates"></div>
-          <p class="hint" id="hint"></p>
-        </fieldset>
-      </fieldset>
-    </div>
-  </main>
+  async function session(op, token) {
+    if (!(await ready) || !frame.contentWindow) return null;
+    const id = "s" + ++count;
+    return new Promise((done) => {
+      const end = (value) => { removeEventListener("message", hear); clearTimeout(late); done(value); };
+      const hear = (e) => {
+        if (e.origin === home && e.source === frame.contentWindow && e.data && e.data.type === "gate" && e.data.id === id) end(e.data.token || null);
+      };
+      const late = setTimeout(end, 3000, null);
+      addEventListener("message", hear);
+      frame.contentWindow.postMessage({ type: "gate", id, op, token }, home);
+    });
+  }
 
-  <button class="flag" id="go" type="submit">
-    <span class="label dim"><span class="wrap"><span class="text"></span><span class="side"></span></span></span>
-    <span class="fill" aria-hidden="true"><span class="label lit"><span class="wrap"><span class="text"></span><span class="side"></span></span></span></span>
-  </button>
-</form>
+  function say(text) { $("msg").textContent = text; }
+  function ask(text) { $("wait").hidden = true; $("card").hidden = false; if (text !== undefined) say(text); }
 
-<section class="wrap after">
-  <button type="button" id="cancel" hidden>Cancel download</button>
-  <div id="files" hidden>
-    <h2>Your files</h2>
-    <p>Kept for 30 minutes, then deleted.</p>
-    <ul id="list"></ul>
-  </div>
-  <p class="note">Only save videos you made, that are free to reuse, or that you have permission to keep.</p>
-</section>
-<div class="sr" id="live" role="status"></div>
-<script src="config.js"></script>
-<script src="app.js"></script>
+  function left(sec) {
+    if (sec >= 3600) { const m = Math.ceil(sec / 60); return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); }
+    return sec >= 60 ? Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") : sec + " s";
+  }
+  function hold(seconds, banned) {
+    clearInterval(timer);
+    const end = Date.now() + seconds * 1000;
+    go.disabled = true;
+    const tick = () => {
+      const s = Math.ceil((end - Date.now()) / 1000);
+      if (s <= 0) { clearInterval(timer); go.disabled = false; say(""); return; }
+      say((banned ? "Too many tries. Blocked for " : "Too many tries. Try again in ") + left(s) + ".");
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  async function open(token) {
+    let reply, html;
+    try {
+      reply = await fetch(S.server + "/page/" + S.page, { headers: { Authorization: "Bearer " + token } });
+      html = await reply.text();
+    } catch { ask("Couldn't reach the server. Check your connection, then reload."); return; }
+    if (reply.status === 401) { await session("clear"); ask(""); return; }
+    if (!reply.ok) { ask("The page couldn't load right now. Try again in a minute."); return; }
+    clearInterval(timer);
+    /* The page's own sign-out button calls this. */
+    window.gateSignOut = () => location.replace(location.pathname + "?signout");
+    document.open();
+    document.write(html);
+    document.close();
+  }
+
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    go.disabled = true;
+    say("Checking…");
+    let reply, data;
+    try {
+      reply = await fetch(S.server + "/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value })
+      });
+      data = await reply.json();
+    } catch { go.disabled = false; say("Couldn't reach the server. Check your connection."); return; }
+    f.password.value = "";
+    go.disabled = false;
+    if (reply.ok && data.token) { await session("set", data.token); await open(data.token); }
+    else if (data.error === "wrong") say("Wrong username or password. " + data.triesLeft + (data.triesLeft === 1 ? " try" : " tries") + " left.");
+    else if (data.error === "locked" || data.error === "banned") hold(data.retryAfter, data.error === "banned");
+    else say("Something went wrong. Try again.");
+  });
+
+  (async () => {
+    if (location.search === "?signout") {
+      await session("clear");
+      history.replaceState(null, "", location.pathname);
+      ask();
+      return;
+    }
+    const token = await session("get");
+    if (token) await open(token); else ask();
+  })();
+})();
+</script>
 </body>
 </html>
