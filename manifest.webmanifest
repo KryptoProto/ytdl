@@ -1,6 +1,6 @@
 {
-  "name": "Fivestripe",
-  "short_name": "Fivestripe",
+  "name": "Yeens DL",
+  "short_name": "Yeens DL",
   "description": "Save YouTube videos as MP3, MP4 or WAV.",
   "start_url": "./",
   "display": "standalone",

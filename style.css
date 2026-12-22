@@ -1,5 +1,6 @@
 @font-face { font-family: Unbounded; src: url(fonts/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
 @font-face { font-family: Onest; src: url(fonts/onest.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mr Dafoe"; src: url(fonts/mr-dafoe.woff2) format("woff2"); font-display: swap; }
 
 :root {
   --dusk: #1a1830;
@@ -31,20 +32,93 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 
 .wrap { display: block; width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: var(--gutter); }
 
-.name { padding-top: 1.75rem; font-weight: 600; color: var(--mist); }
-h1 {
-  max-width: 17ch;
-  margin-top: clamp(2rem, 7vh, 4.5rem);
-  font: 500 clamp(1.9rem, 5vw, 3.75rem)/1.12 Unbounded, system-ui, sans-serif;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
+/* The scene: a sunset over a grid, in the flag's colours */
+.scene {
+  --horizon: clamp(4.25rem, 9vw, 6.5rem);
+  position: relative;
+  overflow: hidden;
+  height: clamp(15rem, 34vw, 23rem);
+  background: linear-gradient(#141229, #2b2358 55%, #6a3f83 calc(100% - var(--horizon)), var(--dusk) calc(100% - var(--horizon)));
+}
+.sun {
+  position: absolute;
+  right: max(var(--gutter), calc(50% - 34rem));
+  bottom: calc(var(--horizon) - 3rem);
+  width: clamp(11rem, 25vw, 18rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(var(--blue) 12%, var(--white) 42%, var(--pink) 72%);
+  -webkit-mask-image: linear-gradient(#000 46%, #0000 46% 48%, #000 48% 56%, #0000 56% 59%, #000 59% 66%, #0000 66% 70%, #000 70% 76%, #0000 76% 81%, #000 81%);
+  mask-image: linear-gradient(#000 46%, #0000 46% 48%, #000 48% 56%, #0000 56% 59%, #000 59% 66%, #0000 66% 70%, #000 70% 76%, #0000 76% 81%, #000 81%);
+}
+.floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--horizon);
+  overflow: hidden;
+  border-top: 2px solid var(--pink);
+  background: linear-gradient(#3a2766, var(--dusk));
+  perspective: 7rem;
+  perspective-origin: 50% 0;
+}
+.grid {
+  position: absolute;
+  inset: 0 -100%;
+  height: 300%;
+  transform: rotateX(62deg);
+  transform-origin: 50% 0;
+  background:
+    repeating-linear-gradient(90deg, var(--blue) 0 2px, #0000 2px 4rem) 50% 0,
+    repeating-linear-gradient(var(--blue) 0 2px, #0000 2px 1.25rem);
+  opacity: .75;
+  -webkit-mask-image: linear-gradient(#000, #0000 70%);
+  mask-image: linear-gradient(#000, #0000 70%);
+}
+.scene .wrap { position: relative; height: 100%; }
+h1 { display: flex; align-items: center; height: calc(100% - var(--horizon) * .55); font-weight: 400; }
+.logo { display: flex; align-items: center; font-size: clamp(5rem, 15.5vw, 11rem); line-height: 1; white-space: nowrap; }
+.script {
+  position: relative;
+  z-index: 1;
+  margin-right: -.16em;
+  padding: .1em .12em .1em 0;
+  font-family: "Mr Dafoe", cursive;
+  transform: rotate(-7deg);
+  color: #fff;
+  text-shadow: 0 0 .02em #fff, 0 .025em 0 #e0508f, .012em .04em 0 #e0508f, 0 0 .16em #ff5fa8, 0 0 .4em #ff5fa8;
+}
+.chrome {
+  position: relative;
+  padding-inline: .06em;
+  font: 900 .92em/1 Unbounded, system-ui, sans-serif;
+  letter-spacing: -.05em;
+  transform: translateY(.1em) skewX(-9deg);
+  color: transparent;
+}
+/* Outline underneath, chrome on top. */
+.chrome::before, .chrome::after { content: attr(data-text); position: absolute; inset: 0; padding: inherit; }
+.chrome::before {
+  color: #fff;
+  -webkit-text-stroke: .06em #fff;
+  filter: drop-shadow(0 0 .012em #1a1830) drop-shadow(.03em .035em 0 #38236e);
+}
+.chrome::after {
+  background: linear-gradient(#1f6fb8 16%, var(--blue) 34%, #e9f9ff 50%, #2a1a5c 52%, #a34f90 66%, var(--pink) 78%, #fff 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.lead {
+  margin-top: clamp(1.75rem, 4vh, 2.5rem);
+  font: 500 clamp(1.2rem, 2.4vw, 1.7rem)/1.25 Unbounded, system-ui, sans-serif;
+  letter-spacing: -.03em;
 }
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 2.5rem clamp(2.5rem, 6vw, 6rem);
-  margin-block: clamp(2rem, 6vh, 3.5rem);
+  margin-block: clamp(1.75rem, 4.5vh, 2.75rem) clamp(2rem, 6vh, 3.5rem);
 }
 
 .source > label, #lock label, legend, #resolution label { display: block; margin-bottom: .6rem; padding: 0; font-weight: 600; }
@@ -181,10 +255,9 @@ select {
 
 @media (max-width: 52rem) {
   .columns { grid-template-columns: minmax(0, 1fr); }
-  .name { padding-top: 1.25rem; }
-  h1 { margin-top: 1.75rem; }
 }
 @media (max-width: 30rem) {
+  .sun { right: -1.5rem; }
   #video { grid-template-columns: 7.5rem 1fr; gap: .9rem; }
   .formats span { padding: .65rem .6rem; }
   .formats b { font-size: 1rem; }

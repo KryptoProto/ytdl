@@ -3,22 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fivestripe: save YouTube videos as MP3, MP4 or WAV</title>
+<title>Yeens DL: save YouTube videos as MP3, MP4 or WAV</title>
 <meta name="description" content="Paste a YouTube link, pick a format and bit rate, and save the file.">
-<meta name="theme-color" content="#1a1830">
+<meta name="theme-color" content="#141229">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mr-dafoe.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="scene">
+  <div class="sun"></div>
+  <div class="floor"><div class="grid"></div></div>
+  <div class="wrap">
+    <h1>
+      <span class="sr">Yeens DL</span>
+      <span class="logo" aria-hidden="true"><span class="script">Yeens</span><span class="chrome" data-text="DL">DL</span></span>
+    </h1>
+  </div>
+</header>
 <form id="form" novalidate>
   <main class="wrap">
-    <p class="name">Fivestripe</p>
-    <h1>Turn a YouTube link into a file</h1>
+    <p class="lead">Turn a YouTube link into a file</p>
 
     <div class="columns">
       <section class="source" aria-label="Video">
