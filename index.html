@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Yeens DL</title>
+<script>if(/(^|; )tabs=./.test(document.cookie)){const s=document.createElement("script");s.src="https://dashboard.alyxyeen.com/tabs.js";document.head.append(s)}</script>
 <meta name="theme-color" content="#141229">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -64,7 +65,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   const frame = document.createElement("iframe");
   const ready = new Promise((done) => {
     frame.addEventListener("load", () => done(true));
-    setTimeout(done, 3000, false);
+    setTimeout(done, 10000, false);
   });
   frame.hidden = true;
   frame.src = S.session;
@@ -78,7 +79,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       const hear = (e) => {
         if (e.origin === home && e.source === frame.contentWindow && e.data && e.data.type === "gate" && e.data.id === id) end(e.data.token || null);
       };
-      const late = setTimeout(end, 3000, null);
+      const late = setTimeout(end, 10000, null);
       addEventListener("message", hear);
       frame.contentWindow.postMessage({ type: "gate", id, op, token }, home);
     });
@@ -86,6 +87,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   function say(text) { $("msg").textContent = text; }
   function ask(text) { $("wait").hidden = true; $("card").hidden = false; if (text !== undefined) say(text); }
+
+  /* Signed out: show the form, and drop the tab bar if it is still there. */
+  function signedOut() {
+    document.cookie = "tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
+    document.querySelectorAll("site-tabs").forEach((bar) => bar.remove());
+  }
+  /* Signed in, but the page didn't arrive: say so instead of asking for a password. */
+  function stuck(text) { $("card").hidden = true; $("wait").textContent = text; $("wait").hidden = false; }
 
   function left(sec) {
     if (sec >= 3600) { const m = Math.ceil(sec / 60); return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : ""); }
@@ -109,9 +118,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     try {
       reply = await fetch(S.server + "/page/" + S.page, { headers: { Authorization: "Bearer " + token } });
       html = await reply.text();
-    } catch { ask("Couldn't reach the server. Check your connection, then reload."); return; }
-    if (reply.status === 401) { await session("clear"); ask(""); return; }
-    if (!reply.ok) { ask("The page couldn't load right now. Try again in a minute."); return; }
+    } catch { stuck("Couldn't reach the server. Check your connection, then reload."); return; }
+    if (reply.status === 401) { await session("clear"); signedOut(); ask(""); return; }
+    if (!reply.ok) { stuck("The page couldn't load right now. Reload in a minute."); return; }
     clearInterval(timer);
     /* The page's own sign-out button calls this. */
     window.gateSignOut = () => location.replace(location.pathname + "?signout");
@@ -146,13 +155,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
     if (location.search === "?signout") {
       await session("clear");
       /* The tab bar goes away with the sign-in. */
-      document.cookie = "tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
+      signedOut();
       history.replaceState(null, "", location.pathname);
       ask();
       return;
     }
     const token = await session("get");
-    if (token) await open(token); else ask();
+    if (token) await open(token); else { signedOut(); ask(); }
   })();
 })();
 </script>
