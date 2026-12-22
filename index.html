@@ -145,6 +145,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
   (async () => {
     if (location.search === "?signout") {
       await session("clear");
+      /* The tab bar goes away with the sign-in. */
+      document.cookie = "tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
       history.replaceState(null, "", location.pathname);
       ask();
       return;
