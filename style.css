@@ -243,7 +243,7 @@ select {
 #list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-top: 1px solid #3b375f; }
 #list strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
 #list small { font-size: .9rem; color: var(--mist); }
-#list a { flex: none; padding: .5rem 0; color: var(--blue); font-weight: 600; text-underline-offset: .25em; }
+#list button { flex: none; padding: .6rem 1rem; border: 0; border-radius: .5rem; background: var(--blue); color: var(--dusk); font-weight: 600; }
 .note { color: var(--mist); font-size: .95rem; max-width: 65ch; }
 
 @media (max-width: 52rem) {

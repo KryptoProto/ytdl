@@ -93,6 +93,7 @@ function hint() {
 function refresh() {
   $("hint").textContent = hint();
   if (job) return;
+  if (waiting) { label(`Save ${waiting.name.split(".").pop().toUpperCase()}`, size(waiting.size)); return; }
   const about = size(estimate());
   label(`Download ${format().toUpperCase()}`, about && `About ${about}`);
 }
@@ -167,6 +168,7 @@ function showVideo(info) {
 }
 
 async function look() {
+  waiting = null;
   clearTimeout(lookupTimer);
   const mine = ++lookup, link = url.value.trim();
   $("clear").hidden = !link;
@@ -233,21 +235,81 @@ url.addEventListener("input", (event) => {
 /* Downloading */
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function addFile(done, detail) {
+/* Bring the finished file into this page, so saving it never opens another one */
+const HOLD_LIMIT = 700e6; // bigger files go straight to the browser's own downloads
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const TYPES = { mp3: "audio/mpeg", mp4: "video/mp4", wav: "audio/wav" };
+let transfer = null;   // stops the copy from the server when cancelled
+let waiting = null;    // a file ready for the big button to save
+
+function fileName(done) {
+  const name = done.title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120).replace(/^[. ]+|[. ]+$/g, "");
+  return `${name || "video"}.${done.kind}`;
+}
+
+async function fetchFile(done) {
+  transfer = new AbortController();
+  try {
+    const reply = await fetch(at(`api/jobs/${done.id}/file`), { signal: transfer.signal });
+    if (!reply.ok) throw new Error();
+    const reader = reply.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done: end, value } = await reader.read();
+      if (end) break;
+      parts.push(value);
+      got += value.length;
+      fill(Math.min(got / done.size, 1));
+      label("Saving", `${Math.min(Math.round((got / done.size) * 100), 100)}%`);
+    }
+    if (got !== done.size) throw new Error();
+    return new File(parts, fileName(done), { type: TYPES[done.kind] });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("The file stopped partway. Check your connection and try again.");
+  } finally {
+    transfer = null;
+  }
+}
+
+function click(href, name) {
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = name;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+async function save(file) {
+  if (IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return; // the menu was closed
+    }
+  }
+  const href = URL.createObjectURL(file);
+  click(href, file.name);
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
+function addFile(done, detail, file) {
   const item = document.createElement("li"), text = document.createElement("div");
-  const title = document.createElement("strong"), info = document.createElement("small"), link = document.createElement("a");
+  const title = document.createElement("strong"), info = document.createElement("small"), button = document.createElement("button");
   title.textContent = done.title;
   info.textContent = `${detail}, ${size(done.size)}`;
-  link.href = at(`api/jobs/${done.id}/file`);
-  link.textContent = "Save again";
-  link.setAttribute("aria-label", `Save ${done.title} again`);
-  link.download = "";
+  button.type = "button";
+  button.textContent = "Save file";
+  button.setAttribute("aria-label", `Save ${done.title}`);
+  button.addEventListener("click", () => (file ? save(file) : click(at(`api/jobs/${done.id}/file`), "")));
   text.append(title, info);
-  item.append(text, link);
+  item.append(text, button);
   $("list").prepend(item);
   $("files").hidden = false;
-  link.click();
-  setTimeout(() => item.remove() || ($("files").hidden = !$("list").children.length), 30 * 60 * 1000);
+  setTimeout(() => { item.remove(); $("files").hidden = !$("list").children.length; }, 30 * 60 * 1000);
 }
 
 async function follow(id) {
@@ -274,6 +336,7 @@ async function follow(id) {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (job) return;
+  if (waiting) { const file = waiting; await save(file); if (waiting === file) { waiting = null; refresh(); } return; }
   const link = url.value.trim();
   if (!link) { say("Paste a YouTube link first.", true); url.focus(); return; }
 
@@ -292,17 +355,26 @@ form.addEventListener("submit", async (event) => {
     const end = await follow(job);
     if (end.state === "error") throw new Error(end.error);
     if (end.state === "done") {
-      fill(1);
-      label("Downloaded", size(end.size));
-      $("live").textContent = `Downloaded ${end.title}`;
-      $("cancel").hidden = true;
+      const file = end.size <= HOLD_LIMIT ? await fetchFile(end) : null;
       job = "saved"; // The file is safe now, so leaving the page is fine.
-      addFile(end, detail);
-      await wait(2600);
+      $("cancel").hidden = true;
+      fill(1);
+      addFile(end, detail, file);
+      if (file && IOS) {
+        waiting = file;
+        $("live").textContent = `${end.title} is ready to save`;
+      } else {
+        if (file) await save(file); else click(at(`api/jobs/${end.id}/file`), "");
+        label("Downloaded", size(end.size));
+        $("live").textContent = `Downloaded ${end.title}`;
+        await wait(2600);
+      }
     }
   } catch (error) {
-    say(error.message, true);
-    message.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (error.name !== "AbortError") {
+      say(error.message, true);
+      message.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
   }
   job = null;
   $("cancel").disabled = false;
@@ -315,11 +387,13 @@ $("cancel").addEventListener("click", () => {
   if (!job || job === "starting") return;
   $("cancel").disabled = true;
   label("Cancelling");
+  if (transfer) { transfer.abort(); return; }
   api(`api/jobs/${job}`, "DELETE").catch(() => { $("cancel").disabled = false; });
 });
 window.addEventListener("beforeunload", (event) => { if (job && job !== "saved") event.preventDefault(); });
 
 form.addEventListener("change", (event) => {
+  if (event.target !== $("password")) waiting = null; // new choices, so offer a new download
   if (event.target.name === "format") drawRates();
   if (event.target.name === "bitrate") { chosen[format()] = event.target.value; refresh(); }
   if (event.target.id === "height") refresh();
