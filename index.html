@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Yeens DL</title>
+<meta name="site-version" content="2026-12-24.1">
+<script>
+/* For "Check for updates" in the site menu: this site's own files, and the page it asks the server for. */
+window.SITE_UPDATE = { files: ["app.js", "style.css", "config.js"], page: "ytdl" };
+</script>
 <script>if(/(^|; )tabs=./.test(document.cookie)){const s=document.createElement("script");s.src="https://dashboard.alyxyeen.com/tabs.js";document.head.append(s)}</script>
 <meta name="theme-color" content="#141229">
 <meta name="color-scheme" content="dark">
@@ -99,6 +104,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
     clearInterval(timer);
     /* The page's own sign-out button calls this. */
     window.gateSignOut = () => location.replace(location.pathname + "?signout");
+    /* This page's stamp is gone once the real page is written in, so keep it for the update check. */
+    window.SHELL_VERSION = document.querySelector('meta[name="site-version"]').content;
     document.open();
     document.write(html);
     document.close();

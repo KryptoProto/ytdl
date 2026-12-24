@@ -392,6 +392,16 @@ $("cancel").addEventListener("click", () => {
 });
 window.addEventListener("beforeunload", (event) => { if (job && job !== "saved") event.preventDefault(); });
 
+/* "Check for updates" in the site menu calls this before it reloads the page, sometimes more than once per check.
+   iPhones ignore the warning above, so ask here before a file that isn't saved yet is lost. */
+let agreed = 0;
+window.beforeUpdate = () => {
+  if (!(job && job !== "saved") && !waiting) return;
+  if (Date.now() - agreed < 60000) return;
+  if (!confirm("You have a download that isn't saved yet. Updating reloads the page and loses it. Check for updates anyway?")) throw new Error("Kept the download");
+  agreed = Date.now();
+};
+
 form.addEventListener("change", (event) => {
   if (event.target !== $("password")) waiting = null; // new choices, so offer a new download
   if (event.target.name === "format") drawRates();
