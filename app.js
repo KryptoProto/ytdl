@@ -187,7 +187,9 @@ async function look() {
   }
 }
 
-/* Password, kept in this browser for up to 7 days so it isn't asked for on every visit. Signing out removes it. */
+/* Password, kept in this browser for up to 7 days so it isn't asked for on every visit.
+   The limit is checked when this page loads. Signing out here removes it, and signing out on another site
+   removes it the next time this one is opened. */
 const KEEP_PASSWORD = 7 * 24 * 60 * 60 * 1000;
 let password = "";
 try {

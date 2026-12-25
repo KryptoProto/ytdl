@@ -72,7 +72,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
   function signedOut() {
     document.cookie = "tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
     document.querySelectorAll("site-tabs").forEach((bar) => bar.remove());
-    /* The downloader's password that app.js keeps. */
+  }
+  /* Drop the downloader's password that app.js keeps. */
+  function forget() {
     try { localStorage.removeItem("password"); localStorage.removeItem("password-until"); } catch { /* storage is off */ }
   }
   /* Signed in, but the page didn't arrive: say so instead of asking for a password. */
@@ -101,7 +103,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       reply = await fetch(S.server + "/page/" + S.page, { headers: { Authorization: "Bearer " + token } });
       html = await reply.text();
     } catch { stuck("Couldn't reach the server. Check your connection, then reload."); return; }
-    if (reply.status === 401) { await Gate.signOut(); signedOut(); ask(""); return; }
+    if (reply.status === 401) { await Gate.signOut(); signedOut(); forget(); ask(""); return; }
     if (!reply.ok) { stuck("The page couldn't load right now. Reload in a minute."); return; }
     clearInterval(timer);
     /* The page's own sign-out button calls this. The random value shows the next load that the button was pressed. */
@@ -154,13 +156,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
       await Gate.signOut();
       /* The tab bar goes away with the sign-in. */
       signedOut();
+      forget();
       history.replaceState(null, "", location.pathname);
       ask();
       return;
     }
     if (/^\?signout(=|$)/.test(location.search)) history.replaceState(null, "", location.pathname);
     const token = await Gate.token();
-    if (token) await open(token); else { signedOut(); ask(); }
+    if (token) { await open(token); return; }
+    signedOut();
+    /* gate.js leaves its note when it only couldn't check the sign-in just now, so keep the password then. */
+    if (!/(^|; )gate=./.test(document.cookie)) forget();
+    ask();
   })();
 })();
 </script>
