@@ -135,13 +135,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
       reply = await fetch(S.server + "/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value })
+        body: JSON.stringify({ username: f.username.value.trim(), password: f.password.value, device: Gate.device && Gate.device() })
       });
       data = await reply.json();
     } catch { go.disabled = false; say("Couldn't reach the server. Check your connection."); return; }
     f.password.value = "";
     go.disabled = false;
-    if (reply.ok && data.token) { Gate.save(data.token); await open(data.token); }
+    if (reply.ok && data.token) { Gate.save(data.token, data.device); await open(data.token); }
     else if (data.error === "wrong") say("Wrong username or password. " + data.triesLeft + (data.triesLeft === 1 ? " try" : " tries") + " left.");
     else if (data.error === "locked" || data.error === "banned") hold(data.retryAfter, data.error === "banned");
     else say("Something went wrong. Try again.");
