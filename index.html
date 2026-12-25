@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Yeens DL</title>
-<meta name="site-version" content="2026-12-24.1">
+<meta name="site-version" content="2026-12-24.2">
 <script>
 /* For "Check for updates" in the site menu: this site's own files, and the page it asks the server for. */
 window.SITE_UPDATE = { files: ["app.js", "style.css", "config.js"], page: "ytdl" };
@@ -72,6 +72,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
   function signedOut() {
     document.cookie = "tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
     document.querySelectorAll("site-tabs").forEach((bar) => bar.remove());
+    /* The downloader's password that app.js keeps. */
+    try { localStorage.removeItem("password"); localStorage.removeItem("password-until"); } catch { /* storage is off */ }
   }
   /* Signed in, but the page didn't arrive: say so instead of asking for a password. */
   function stuck(text) { $("card").hidden = true; $("wait").textContent = text; $("wait").hidden = false; }

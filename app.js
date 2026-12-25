@@ -187,9 +187,19 @@ async function look() {
   }
 }
 
-/* Password, kept in this browser so it is only asked for once */
+/* Password, kept in this browser for up to 7 days so it isn't asked for on every visit. Signing out removes it. */
+const KEEP_PASSWORD = 7 * 24 * 60 * 60 * 1000;
 let password = "";
-try { password = localStorage.getItem("password") || ""; } catch { /* storage is off */ }
+try {
+  password = localStorage.getItem("password") || "";
+  const until = Number(localStorage.getItem("password-until")), latest = Date.now() + KEEP_PASSWORD;
+  if (password && !until) localStorage.setItem("password-until", latest); // saved before there was a limit
+  else if (until && !(until > Date.now() && until <= latest)) {
+    password = "";
+    localStorage.removeItem("password");
+    localStorage.removeItem("password-until");
+  }
+} catch { /* storage is off */ }
 
 async function connect() {
   try {
@@ -203,7 +213,10 @@ async function connect() {
 async function unlock() {
   password = $("password").value.trim();
   if (!password || !(await connect())) { $("password").focus(); return; }
-  try { localStorage.setItem("password", password); } catch { /* storage is off */ }
+  try {
+    localStorage.setItem("password-until", Date.now() + KEEP_PASSWORD);
+    localStorage.setItem("password", password);
+  } catch { /* storage is off */ }
   $("password").value = "";
   $("lock").hidden = true;
   say("");
