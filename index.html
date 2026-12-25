@@ -146,10 +146,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
   });
 
   (async () => {
-    /* A link can say ?signout too, so sign out only with the value the button kept. It works once. */
+    /* A link can say ?signout too, so sign out only with the value the button kept. It works once.
+       A tab opened before this check has no value, so ask there. */
     let once = null;
     try { once = sessionStorage.getItem("signout"); sessionStorage.removeItem("signout"); } catch { /* storage is off */ }
-    if (once && location.search === "?signout=" + once) {
+    if (once ? location.search === "?signout=" + once : location.search === "?signout" && confirm("Sign out of all your sites?")) {
       await Gate.signOut();
       /* The tab bar goes away with the sign-in. */
       signedOut();
@@ -157,6 +158,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       ask();
       return;
     }
+    if (/^\?signout(=|$)/.test(location.search)) history.replaceState(null, "", location.pathname);
     const token = await Gate.token();
     if (token) await open(token); else { signedOut(); ask(); }
   })();
